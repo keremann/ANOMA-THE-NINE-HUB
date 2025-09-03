@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Anoma Arcade — 3 Games + The Nine</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --mint:#6ee7b7; --cyan:#22d3ee; --pink:#f472b6; --amber:#f59e0b;
+    --bg1:#0b1220; --bg2:#172a45; --ink:#041018;
+    --glass: rgba(255,255,255,0.08);
+    --stroke: rgba(255,255,255,0.14);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:#eaf6ff; font-family:"Press Start 2P", system-ui, Arial, sans-serif;
+    background:
+      radial-gradient(1200px 800px at 20% 10%, #13233a 0%, transparent 60%),
+      linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-size: 200% 200%;
+    animation: bgShift 22s ease-in-out infinite;
+    overflow:hidden;
+  }
+  @keyframes bgShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+  header{
+    position:fixed; left:16px; top:16px; right:16px; z-index:5;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:10px 14px; border-radius:14px; background:var(--glass); border:1px solid var(--stroke);
+    backdrop-filter: blur(8px);
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .brand img{width:44px; height:44px; border-radius:10px; background:#fff}
+  h1{margin:0; font-size:16px; letter-spacing:.5px}
+  .sig{font-size:10px; opacity:.9; color:#6ee7b7; text-shadow:0 0 6px rgba(110,231,183,.65)}
+
+  main{position:absolute; inset:0; padding:100px 18px 100px; overflow:auto}
+  .grid{
+    display:grid; grid-template-columns:repeat(12,1fr); gap:16px; max-width:1200px; margin:0 auto;
+  }
+  @media (max-width:900px){ .grid{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:600px){ .grid{grid-template-columns:repeat(2,1fr)} }
+
+  .card{
+    grid-column: span 4;
+    background:var(--glass); border:1px solid var(--stroke); border-radius:14px;
+    padding:14px; display:flex; flex-direction:column; gap:12px;
+    box-shadow:0 12px 36px rgba(0,0,0,.25);
+    transition:transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .card:hover{ transform: translateY(-4px); box-shadow:0 18px 48px rgba(0,0,0,.35); border-color: rgba(255,255,255,.25)}
+  .thumb{
+    height:160px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    color:#041018; font-size:12px; font-weight:900; letter-spacing:.5px; text-transform:uppercase;
+    box-shadow: inset 0 0 28px rgba(0,0,0,.25);
+  }
+  .t-snake{ background: radial-gradient(600px 240px at 20% 30%, rgba(110,231,183,.3), transparent 60%), #07221a; color:#6ee7b7 }
+  .t-catch{ background: radial-gradient(600px 240px at 80% 20%, rgba(34,211,238,.3), transparent 60%), #092233; color:#22d3ee }
+  .t-memory{ background: radial-gradient(600px 240px at 50% 60%, rgba(244,114,182,.3), transparent 60%), #2a0b2a; color:#f472b6 }
+
+  .row{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
+  .desc{font-size:10px; line-height:1.6; opacity:.9}
+  .chips{display:flex; gap:8px; flex-wrap:wrap}
+  .chip{font-size:9px; padding:6px 8px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15)}
+  .btns{display:flex; gap:8px}
+  button{
+    border:0; cursor:pointer; font-weight:900; letter-spacing:.5px; border-radius:10px;
+    padding:10px 12px; box-shadow:0 8px 24px rgba(0,0,0,.25);
+  }
+  .play{ background:var(--mint); color:var(--ink) }
+  .newtab{ background:#1e293b; color:#eaf6ff }
+
+  /* Modal player */
+  #playerWrap{
+    position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.55);
+    display:none; align-items:center; justify-content:center; padding:18px;
+  }
+  #player{
+    width:min(1200px, 96vw); height:min(820px, 88vh); border:1px solid var(--stroke);
+    border-radius:14px; overflow:hidden; background:#000; box-shadow:0 18px 56px rgba(0,0,0,.45);
+  }
+  #player iframe{ width:100%; height:100%; border:0; background:#000 }
+  #playerTop{
+    display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:var(--glass);
+    border-bottom:1px solid var(--stroke); color:#eaf6ff;
+  }
+  #closeBtn{
+    background:#ef4444; color:#fff; border:0; border-radius:8px; padding:8px 10px; cursor:pointer;
+    font-weight:900; letter-spacing:.4px;
+  }
+  .tip{
+    max-width:1200px; margin:18px auto 0; padding:12px; border-radius:12px; background:var(--glass); border:1px solid var(--stroke);
+    font-size:10px; text-align:center; opacity:.9;
+  }
+
+  /* ===== THE NINE SECTION ===== */
+  .section{
+    max-width:1200px; margin:28px auto 0; padding:16px; border-radius:14px;
+    background:var(--glass); border:1px solid var(--stroke);
+  }
+  .nine-top{
+    display:flex; align-items:center; gap:20px; flex-wrap:wrap; margin-bottom:16px;
+  }
+  .nine-top img.logo{ width:220px; max-width:40vw; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.3) }
+  .section h2{ margin:0; font-size:18px; letter-spacing:1px }
+  .section p.small{ margin:6px 0 0; font-size:10px; opacity:.85 }
+
+  .roleHeader{
+    display:flex; align-items:center; gap:10px; margin:8px 0 6px;
+    font-size:11px; color:#6ee7b7;
+  }
+  .roleHeader .dash{flex:1; height:1px; background:rgba(255,255,255,.18)}
+  .row-avatars{ display:flex; gap:14px; flex-wrap:wrap; margin-top:10px }
+
+  .person{
+    width:120px; text-align:center;
+    background:rgba(0,0,0,.25);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:12px; padding:10px 8px;
+  }
+  .avatar{
+    width:96px; height:96px; border-radius:50%; overflow:hidden;
+    border:2px solid rgba(255,255,255,.28);
+    box-shadow:0 8px 24px rgba(0,0,0,.35); margin:0 auto 8px; background:#0b1220;
+  }
+  .avatar img{ width:100%; height:100%; object-fit:cover }
+  .handle{
+    font-size:10px; line-height:1.4; margin:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .handle a{ color:#eaf6ff; text-decoration:none }
+  .handle a:hover{ text-decoration:underline; color:#6ee7b7 }
+
+  /* Keremannn özel kart — mentorlarda sağa sabitle */
+  .push-right{ margin-left:auto; }
+  .person.special{
+    border:1px solid rgba(244,114,182,.55);
+    box-shadow:0 10px 30px rgba(244,114,182,.25);
+  }
+  .madeby{
+    font-size:9px; color:#f472b6; margin-top:6px; line-height:1.3;
+  }
+
+  @media (max-width:520px){
+    .person{ width:108px }
+    .avatar{ width:88px; height:88px }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img src="logo.png" alt="Anoma">
+    <h1>Anoma Arcade</h1>
+  </div>
+  <div class="sig">X : Keremannn</div>
+</header>
+
+<main>
+  <div class="grid">
+
+    <!-- Snake -->
+    <div class="card">
+      <div class="thumb t-snake">ANOMA SNAKE</div>
+      <div class="desc">Eat logos to grow, level up roles. 7 levels, increasing speed & tighter grid.</div>
+      <div class="chips">
+        <span class="chip">Roles: Initiate → Wizard</span>
+        <span class="chip">7 Levels</span>
+        <span class="chip">Canvas</span>
+      </div>
+      <div class="row btns">
+        <button class="play"   onclick="openGame('snake.html','Anoma Snake')">Play</button>
+        <button class="newtab" onclick="openTab('snake.html')">New Tab</button>
+      </div>
+    </div>
+
+    <!-- Catch the Logo -->
+    <div class="card">
+      <div class="thumb t-catch">CATCH THE LOGO</div>
+      <div class="desc">Dodge hazards, catch Anoma logos. 7 levels, total 3 lives, role-ups with flair.</div>
+      <div class="chips">
+        <span class="chip">Timer + Goals</span>
+        <span class="chip">3 Lives Total</span>
+        <span class="chip">Neon FX</span>
+      </div>
+      <div class="row btns">
+        <button class="play"   onclick="openGame('catch.html','Anoma Catch the Logo')">Play</button>
+        <button class="newtab" onclick="openTab('catch.html')">New Tab</button>
+      </div>
+    </div>
+
+    <!-- Memory -->
+    <div class="card">
+      <div class="thumb t-memory">MEMORY GAME</div>
+      <div class="desc">Flip & match Anoma cards. Role-themed backgrounds, quiz moments & effects.</div>
+      <div class="chips">
+        <span class="chip">Role Skins</span>
+        <span class="chip">Quiz Boosts</span>
+        <span class="chip">SFX & Glow</span>
+      </div>
+      <div class="row btns">
+        <button class="play"   onclick="openGame('memory.html','Anoma Memory')">Play</button>
+        <button class="newtab" onclick="openTab('memory.html')">New Tab</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== THE NINE SECTION ===== -->
+  <section class="section" id="the-nine">
+    <div class="nine-top">
+      <img class="logo" src="the-nine.jpg" alt="THE NINE Logo">
+      <div>
+        <h2>THE NINE</h2>
+        <p class="small">Anoma community squad — 2 mentors, 7 members. United. Focused. Unstoppable.</p>
+      </div>
+    </div>
+
+    <!-- Mentors -->
+    <div class="roleHeader"><span>Mentors</span><span class="dash"></span></div>
+    <div class="row-avatars">
+      <div class="person">
+        <div class="avatar"><img src="mentor1.jpg" alt="Mentor 1"></div>
+        <p class="handle"><a href="https://x.com/0xKib0" target="_blank">@0xKib0</a></p>
+      </div>
+      <div class="person">
+        <div class="avatar"><img src="mentor2.jpg" alt="Mentor 2"></div>
+        <p class="handle"><a href="https://x.com/TuraAltun1" target="_blank">@TuraAltun1</a></p>
+      </div>
+
+      <!-- ✅ Keremannn özel kart: mentor satırının EN SAĞI -->
+      <div class="person special push-right">
+        <div class="avatar"><img src="member1.jpg" alt="@Keremannn"></div>
+        <p class="handle"><a href="https://x.com/Keremannn" target="_blank">@Keremannn</a></p>
+        <p class="madeby">This Arcade was<br/>built by Keremannn</p>
+      </div>
+    </div>
+
+    <!-- Members -->
+    <div class="roleHeader" style="margin-top:14px;"><span>Members</span><span class="dash"></span></div>
+    <div class="row-avatars">
+      <div class="person">
+        <div class="avatar"><img src="member1.jpg" alt="Member 1"></div>
+        <p class="handle"><a href="https://x.com/Keremannn" target="_blank">@Keremannn</a></p>
+      </div>
+      <div class="person">
+        <div class="avatar"><img src="member2.jpg" alt="Member 2"></div>
+        <p class="handle"><a href="https://x.com/debamustafa" target="_blank">@debamustafa</a></p>
+      </div>
+      <div class="person">
+        <div class="avatar"><img src="member3.jpg" alt="Member 3"></div>
+        <p class="handle"><a href="https://x.com/zenoxx0913" target="_blank">@zenoxx0913</a></p>
+      </div>
+      <div class="person">
+        <div class="avatar"><img src="member4.jpg" alt="Member 4"></div>
+        <p class="handle"><a href="https://x.com/0xedwardkoch" target="_blank">@0xedwardkoch</a></p>
+      </div>
+      <div class="person">
+        <div class="avatar"><img src="member5.jpg" alt="Member 5"></div>
+        <p class="handle"><a href="https://x.com/xFuse0" target="_blank">@xFuse0</a></p>
+      </div>
+      <div class="person">
+        <div class="avatar"><img src="member6.jpg" alt="Member 6"></div>
+        <p class="handle"><a href="https://x.com/klchaylaz123" target="_blank">@klchaylaz123</a></p>
+      </div>
+      <div class="person">
+        <div class="avatar"><img src="member7.jpg" alt="Member 7"></div>
+        <p class="handle"><a href="https://x.com/altayvenom" target="_blank">@altayvenom</a></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="tip">Click a game to play inside the page, or open in a new tab. Press <b>ESC</b> to close the player.</div>
+</main>
+
+<!-- In-page Player Modal -->
+<div id="playerWrap" onclick="backdropClose(event)">
+  <div id="player">
+    <div id="playerTop">
+      <div id="playerTitle">Playing…</div>
+      <button id="closeBtn" onclick="closePlayer()">Close</button>
+    </div>
+    <iframe id="frame" src="about:blank" title="Anoma Game"></iframe>
+  </div>
+</div>
+
+<script>
+  function openTab(url){ window.open(url, '_blank'); }
+  function openGame(url, title){
+    const f = document.getElementById('frame');
+    document.getElementById('playerTitle').textContent = title || 'Playing…';
+    f.src = url;
+    document.getElementById('playerWrap').style.display = 'flex';
+  }
+  function closePlayer(){
+    const w = document.getElementById('playerWrap');
+    const f = document.getElementById('frame');
+    f.src = 'about:blank';
+    w.style.display = 'none';
+  }
+  function backdropClose(e){
+    if(e.target.id === 'playerWrap') closePlayer();
+  }
+  window.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape') closePlayer();
+  });
+</script>
+</body>
+</html>

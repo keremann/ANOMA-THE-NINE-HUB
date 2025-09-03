@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Anoma Catch</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --mint:#6ee7b7; --cyan:#22d3ee; --pink:#f472b6; --amber:#f59e0b;
+    --ink:#07131d; --bg1:#0b1220; --bg2:#172a45;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:"Press Start 2P", system-ui, Arial, sans-serif; color:#eaf6ff;
+    background:
+      radial-gradient(1000px 700px at 20% 10%, #13233a 0%, transparent 60%),
+      linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-size: 200% 200%;
+    animation: bgShift 22s ease-in-out infinite;
+    overflow:hidden;
+  }
+  @keyframes bgShift{ 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+  /* BG particles */
+  .particles{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+  .p{position:absolute; width:2px; height:2px; border-radius:50%; background:rgba(255,255,255,.25);
+     animation:floatUp linear infinite; filter:blur(.4px)}
+  @keyframes floatUp{0%{transform:translateY(102vh)}100%{transform:translateY(-6vh)}}
+
+  header{
+    position:fixed; left:12px; top:12px; z-index:5;
+    display:flex; align-items:center; gap:10px;
+    padding:6px 10px; border-radius:12px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+    backdrop-filter: blur(6px);
+  }
+  header img{ width:40px; height:40px; border-radius:8px; background:#fff }
+  header h1{ margin:0; font-size:14px; letter-spacing:.5px }
+
+  #hud{
+    position:fixed; right:12px; top:12px; z-index:5;
+    display:flex; flex-direction:column; gap:8px; align-items:flex-end;
+    padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+    backdrop-filter: blur(6px);
+  }
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .chip{padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.15)}
+  #progress{ width:280px; max-width:72vw; height:10px; background:rgba(255,255,255,.12); border-radius:999px; overflow:hidden }
+  #bar{ height:100%; width:0% }
+
+  /* hearts */
+  #livesWrap{ display:flex; gap:6px; align-items:center }
+  .heart{ width:14px; height:14px; position:relative; display:inline-block; transform:rotate(-45deg); }
+  .heart::before,.heart::after{ content:""; position:absolute; width:14px; height:14px; background:#ff5a78; border-radius:50% }
+  .heart::before{ top:-7px; left:0 }
+  .heart::after{ left:7px; top:0 }
+
+  #game{ position:fixed; inset:0; width:100vw; height:100vh; display:block; z-index:1 }
+
+  .controls{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:4;
+    display:flex; gap:8px;
+  }
+  button{
+    border:0; cursor:pointer; font-weight:900; letter-spacing:.5px;
+    background:var(--mint); color:#032520; padding:10px 14px; border-radius:10px;
+    box-shadow:0 8px 24px rgba(110,231,183,.25);
+  }
+
+  #center{
+    position:fixed; inset:0; z-index:3; display:flex; align-items:center; justify-content:center;
+    color:#dffaf2; text-shadow:0 2px 0 rgba(0,0,0,.35);
+  }
+  #center.hidden{ display:none }
+  #sub{ font-size:10px; opacity:.85; margin-top:10px; text-align:center }
+
+  #overlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:6; background:rgba(0,0,0,.4) }
+  .box{ background:#0f1a24; border:2px solid var(--mint); border-radius:12px; padding:18px 22px; text-align:center; max-width:560px }
+  .box h2{ margin:0 0 10px; font-size:18px }
+  .box p{ margin:0 0 6px; font-size:12px }
+
+  #flash{ position:fixed; inset:0; pointer-events:none; background:#fff; opacity:0; z-index:7 }
+  .flashW{ animation:flashW .45s ease } .flashR{ background:#ff3355; animation:flashR .45s ease }
+  @keyframes flashW{0%{opacity:.75}100%{opacity:0}} @keyframes flashR{0%{opacity:.6}100%{opacity:0}}
+
+  /* Confetti */
+  .confetti-container{position:fixed; inset:0; pointer-events:none; z-index:10; overflow:hidden}
+  .confetti{position:absolute; width:8px; height:12px; opacity:.95; animation:fall linear forwards}
+  @keyframes fall{0%{transform:translateY(-20vh) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}
+
+  /* ROLE UP billboard */
+  #roleUp{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:8;
+    font-size:20px; color:#eafffb; text-shadow:0 4px 0 rgba(0,0,0,.35);
+  }
+  #roleUp.show{ display:flex; animation:pop 900ms ease }
+  @keyframes pop{
+    0%{ transform:scale(.8); opacity:0 }
+    40%{ transform:scale(1.08); opacity:1 }
+    100%{ transform:scale(1); opacity:1 }
+  }
+
+  /* signature */
+  .signature {
+    position:fixed; right:14px; bottom:12px; z-index:5;
+    font-size:11px; color:#6ee7b7; text-shadow:0 0 6px rgba(110,231,183,.7);
+    opacity:.9;
+  }
+</style>
+</head>
+<body>
+
+  <!-- particles -->
+  <div class="particles" id="particles"></div>
+
+  <header>
+    <img id="headLogo" src="logo.png" alt="Anoma">
+    <h1>Anoma Catch</h1>
+  </header>
+
+  <div id="hud">
+    <div class="row">
+      <div class="chip">Role: <span id="roleLbl">Initiate</span></div>
+      <div class="chip">Level: <span id="lvl">1</span>/7</div>
+      <div class="chip">Collected: <span id="score">0</span>/<span id="goalTxt">15</span></div>
+      <div class="chip">Time: <span id="time">20.0</span>s</div>
+    </div>
+    <div id="progress"><div id="bar"></div></div>
+    <div class="row" style="gap:16px">
+      <div id="livesWrap" title="Lives"></div>
+      <span id="nextRoleTxt" style="font-size:10px;opacity:.9">Reach the goal to become <b>Apprentice</b> ➜</span>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div id="center">
+    <div>
+      <div style="text-align:center">Tap/Drag or use ◄ ► (A/D) to move</div>
+      <div id="sub">Catch <b>Anoma logos</b> • Avoid <b>hazards</b><br/>Hit the goal before time runs out.</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btnStart">Start</button>
+    <button id="btnPause">Pause</button>
+    <button id="btnRestart">Restart</button>
+  </div>
+
+  <div class="signature">X : Keremannn</div>
+
+  <div id="overlay">
+    <div class="box">
+      <h2 id="ovlTitle">Level Up!</h2>
+      <p id="ovlText"></p>
+      <button onclick="continueGame()">Continue</button>
+    </div>
+  </div>
+
+  <div id="roleUp"></div>
+  <div id="flash"></div>
+
+<script>
+/* ===== Canvas ===== */
+const cvs = document.getElementById('game');
+const ctx = cvs.getContext('2d');
+function fit(){ cvs.width = innerWidth; cvs.height = innerHeight; }
+addEventListener('resize', fit); fit();
+
+/* particles */
+(function particles(){
+  const cont=document.getElementById('particles');
+  const N=56;
+  for(let i=0;i<N;i++){
+    const s=document.createElement('span'); s.className='p';
+    s.style.left = (Math.random()*100)+'vw';
+    s.style.top  = (-10 + Math.random()*110)+'vh';
+    s.style.animationDuration = (16 + Math.random()*28)+'s';
+    s.style.animationDelay = (Math.random()*8)+'s';
+    s.style.opacity = (0.15 + Math.random()*0.5).toFixed(2);
+    cont.appendChild(s);
+  }
+})();
+
+/* ===== Roles & Levels ===== */
+const ROLES = ["Initiate","Apprentice","Seeker","Acolyte","Master","Grand Master","Intent Master"];
+const ROLE_COLORS = ['#8a63d2','#1d4ed8','#10b981','#f59e0b','#ef4444','#ef4444','#22d3ee'];
+const FINAL_ROLE = "Wizard";
+const GOALS = [15,20,25,30,35,40,45];
+const TIMES = GOALS.map(g=>g+5); // hedef + 5 s
+
+/* Zorluk artışı */
+const LEVEL_CFG = [
+  { speed:2.8, fall:[2.9,3.7], logoRate:0.45, spawnMs:[180,280] },
+  { speed:3.0, fall:[3.2,4.0], logoRate:0.42, spawnMs:[160,250] },
+  { speed:3.2, fall:[3.5,4.3], logoRate:0.39, spawnMs:[140,230] },
+  { speed:3.5, fall:[3.8,4.6], logoRate:0.36, spawnMs:[125,210] },
+  { speed:3.8, fall:[4.1,5.0], logoRate:0.34, spawnMs:[110,195] },
+  { speed:4.1, fall:[4.4,5.4], logoRate:0.32, spawnMs:[95,180]  },
+  { speed:4.4, fall:[4.7,5.8], logoRate:0.30, spawnMs:[85,165]  },
+];
+
+/* HUD refs */
+const roleLbl = document.getElementById('roleLbl');
+const lvlEl   = document.getElementById('lvl');
+const goalEl  = document.getElementById('goalTxt');
+const scoreEl = document.getElementById('score');
+const timeEl  = document.getElementById('time');
+const barEl   = document.getElementById('bar');
+const livesWrap = document.getElementById('livesWrap');
+const nextRoleTxt = document.getElementById('nextRoleTxt');
+const overlay = document.getElementById('overlay');
+const ovlTitle= document.getElementById('ovlTitle');
+const ovlText = document.getElementById('ovlText');
+const center  = document.getElementById('center');
+const flash   = document.getElementById('flash');
+const roleUp  = document.getElementById('roleUp');
+
+/* Controls */
+document.getElementById('btnStart').onclick   = ()=> startRun();
+document.getElementById('btnPause').onclick   = ()=> togglePause();
+document.getElementById('btnRestart').onclick = ()=> restartAll();
+
+/* Player + Trail */
+const player = { x: innerWidth/2, y: innerHeight-110, w: 90, h: 26, speed: 9, vx:0 };
+let moveLeft=false, moveRight=false;
+const trail=[]; const TRAIL_MAX=10;
+
+addEventListener('keydown', e=>{
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='a') moveLeft=true;
+  if(k==='arrowright'||k==='d') moveRight=true;
+});
+addEventListener('keyup', e=>{
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='a') moveLeft=false;
+  if(k==='arrowright'||k==='d') moveRight=false;
+});
+/* touch drag */
+let dragging=false;
+addEventListener('pointerdown', e=>{ dragging=true; player.x = e.clientX; resumeAudio(); });
+addEventListener('pointermove', e=>{ if(dragging){ player.x = e.clientX; } });
+addEventListener('pointerup', ()=> dragging=false);
+
+/* Assets */
+const logoImg = new Image(); logoImg.src = 'logo.png';
+
+/* WebAudio (mini sfx) */
+let actx;
+function resumeAudio(){ if(!actx){ actx=new (window.AudioContext||window.webkitAudioContext)(); } if(actx.state==='suspended') actx.resume(); }
+function tone(freq,dur=0.12,type="sine",gain=0.05){
+  if(!actx) return;
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type=type; o.frequency.value=freq; g.gain.value=gain;
+  o.connect(g).connect(actx.destination); o.start();
+  g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+dur);
+  o.stop(actx.currentTime+dur);
+}
+function sfxCollect(){ tone(880,0.08,"triangle",0.06); }
+function sfxCrash(){ tone(140,0.15,"sawtooth",0.08); setTimeout(()=>tone(100,0.2,"square",0.06),60); }
+function sfxTick(){ tone(900,0.05,"square",0.03); }
+function sfxLevel(){
+  const seq=[660,880,990,1320]; let t=0;
+  seq.forEach(f=>{ setTimeout(()=>tone(f,0.08,"triangle",0.06), t); t+=110; });
+}
+
+/* Items + pulses */
+let items=[]; // {x,y,r,type,vy,rot}
+let pulses=[]; // {x,y,age,max}
+let lastSpawn=0, spawnDelay=200;
+
+/* State */
+let level=1, score=0, lives=3;
+let timeLeft=0, timeTotal=0;
+let running=false, paused=false, rafId=null, lastT=0;
+let lastSecondShown = -1;
+
+/* ===== Helpers ===== */
+function updateHUD(){
+  lvlEl.textContent   = level;
+  roleLbl.textContent = ROLES[level-1] || FINAL_ROLE;
+  goalEl.textContent  = GOALS[level-1];
+  scoreEl.textContent = score;
+  timeEl.textContent  = timeLeft.toFixed(1);
+
+  // time bar color (green -> yellow -> red)
+  const p = Math.max(0, Math.min(1, timeLeft / timeTotal));
+  const col = lerp3('#10b981','#f59e0b','#ef4444', p); // manyak güzel geçiş
+  barEl.style.width = (score/GOALS[level-1]*100).toFixed(1)+'%';
+  barEl.style.background = `linear-gradient(90deg, ${col}, #22d3ee)`;
+
+  // hearts
+  livesWrap.innerHTML = '';
+  for(let i=0;i<lives;i++){
+    const h=document.createElement('span'); h.className='heart'; livesWrap.appendChild(h);
+  }
+
+  // role-colored canvas glow via trail color
+  const roleCol = ROLE_COLORS[level-1] || '#6ee7b7';
+  cvs.style.boxShadow = `0 0 28px ${hexA(roleCol,0.38)}`;
+  document.documentElement.style.setProperty('--mint', roleCol);
+}
+
+function resetForLevel(){
+  const L = LEVEL_CFG[level-1];
+  score = 0; items.length=0; pulses.length=0; lastSpawn=0;
+  spawnDelay = randBetween(L.spawnMs[0], L.spawnMs[1]);
+  player.x = innerWidth/2; player.y = innerHeight-110; player.vx=0;
+  trail.length=0;
+  timeLeft = TIMES[level-1]; timeTotal = timeLeft;
+  nextRoleTxt.innerHTML = (level<7)
+    ? `Reach the goal to become <b>${ROLES[level]}</b> ➜`
+    : `Finish to become <b>${FINAL_ROLE}</b> ➜`;
+  updateHUD();
+}
+
+function startRun(){
+  if(running) return;
+  resumeAudio();
+  level=1; lives=3;
+  center.classList.add('hidden');
+  paused=false; running=true; lastT=performance.now();
+  resetForLevel();
+  rafId = requestAnimationFrame(loop);
+}
+function togglePause(){
+  if(!running) return;
+  paused = !paused;
+  if(!paused){ lastT=performance.now(); rafId=requestAnimationFrame(loop); }
+}
+function restartAll(){
+  level=1; score=0; lives=3;
+  overlay.style.display='none';
+  center.classList.remove('hidden');
+  running=false; paused=false; cancelAnimationFrame(rafId);
+  resetForLevel(); drawScene();
+}
+
+function randBetween(a,b){ return a + Math.random()*(b-a); }
+function hexA(hex,a){
+  const h=hex.replace('#',''); const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);
+  const r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  return `rgba(${r},${g},${b},${a})`;
+}
+function lerp(a,b,t){ return a+(b-a)*t; }
+function lerpColor(c1,c2,t){
+  const p1=parseInt(c1.slice(1),16), p2=parseInt(c2.slice(1),16);
+  const r1=(p1>>16)&255,g1=(p1>>8)&255,b1=p1&255;
+  const r2=(p2>>16)&255,g2=(p2>>8)&255,b2=p2&255;
+  const r=Math.round(lerp(r1,r2,t)), g=Math.round(lerp(g1,g2,t)), b=Math.round(lerp(b1,b2,t));
+  return `rgb(${r},${g},${b})`;
+}
+function lerp3(green,yellow,red,p){
+  // 1->green, 0.5->yellow, 0->red
+  if(p>=.5){ return lerpColor(yellow, green, (p-.5)/.5); }
+  return lerpColor(red, yellow, p/.5);
+}
+
+/* ===== Loop ===== */
+function loop(t){
+  if(!running || paused) return;
+  const dt = Math.min(40, t - lastT); lastT = t;
+  const L = LEVEL_CFG[level-1];
+
+  // time
+  timeLeft -= dt/1000;
+  if(Math.floor(timeLeft) !== lastSecondShown){
+    lastSecondShown = Math.floor(timeLeft);
+    if(timeLeft <= 5 && timeLeft>0) sfxTick();
+  }
+  if(timeLeft <= 0){
+    timeLeft = 0; updateHUD();
+    onLifeLost('Time Up');
+    return;
+  }
+
+  // spawn
+  lastSpawn += dt;
+  if(lastSpawn >= spawnDelay){
+    lastSpawn = 0;
+    spawnDelay = randBetween(L.spawnMs[0], L.spawnMs[1]);
+    const type = (Math.random() < L.logoRate) ? 'logo' : 'hazard';
+    const x = 36 + Math.random()*(innerWidth-72);
+    const radius = (type==='logo') ? randBetween(16,22) : randBetween(16,24);
+    const vy = randBetween(L.fall[0], L.fall[1]);
+    const rot = (type==='hazard') ? Math.random()*Math.PI*2 : 0;
+    items.push({x, y:-30, r:radius, type, vy, rot, t:0});
+  }
+
+  // player motion
+  player.vx = 0;
+  if(moveLeft)  player.vx -= L.speed;
+  if(moveRight) player.vx += L.speed;
+  player.x += player.vx;
+  const margin=30;
+  player.x = Math.max(margin, Math.min(innerWidth-margin, player.x));
+
+  // trail
+  const trailCol = ROLE_COLORS[level-1] || '#6ee7b7';
+  trail.push({x:player.x, y:player.y, col:trailCol});
+  if(trail.length>TRAIL_MAX) trail.shift();
+
+  // items update & collisions
+  for(let i=items.length-1;i>=0;i--){
+    const it=items[i];
+    it.t += dt;
+    it.y += it.vy;
+    if(it.type==='hazard') it.rot += 0.02;
+
+    if(circleRect(it.x,it.y,it.r, player.x-player.w/2, player.y-player.h/2, player.w, player.h)){
+      if(it.type==='logo'){
+        score += 1;
+        sfxCollect();
+        // pulse
+        pulses.push({x:it.x, y:it.y, age:0, max:18});
+        items.splice(i,1);
+        // level up?
+        if(score >= GOALS[level-1]){
+          running=false;
+          confetti(); flash.className='flashW'; setTimeout(()=>flash.className='',500);
+          sfxLevel();
+          if(level===7){
+            ovlTitle.textContent = 'Congratulations!';
+            ovlText.innerHTML = `You reached the <b>${FINAL_ROLE}</b> role — you are now one of the most valued members of the Anoma community. 🎉`;
+          }else{
+            const nextR = ROLES[level];
+            ovlTitle.textContent = 'Level Complete!';
+            ovlText.innerHTML = `ROLE UP → <b>${nextR}</b><br/>Lives carry over: <b>${lives}</b>`;
+            showRoleUp(nextR);
+          }
+          updateHUD();
+          overlay.style.display='flex';
+          return;
+        }
+        updateHUD();
+      }else{
+        // hazard
+        items.splice(i,1);
+        sfxCrash();
+        onLifeLost('Crash');
+        return;
+      }
+    }else if(it.y - it.r > innerHeight + 40){
+      items.splice(i,1);
+    }
+  }
+
+  drawScene();
+  rafId = requestAnimationFrame(loop);
+}
+
+/* ===== Life / Fail handling ===== */
+function onLifeLost(reason){
+  lives -= 1; if(lives<0) lives=0;
+  flash.className='flashR'; setTimeout(()=>flash.className='',500);
+  running=false;
+  updateHUD();
+
+  if(lives <= 0){
+    ovlTitle.textContent='Game Over';
+    ovlText.innerHTML=`${reason === 'Time Up' ? 'Time is up.' : 'You crashed.'}<br/>No lives left. Click Continue to restart the run from Level 1.`;
+  }else{
+    ovlTitle.textContent='Try Again';
+    ovlText.innerHTML=`${reason === 'Time Up' ? 'Time is up.' : 'You crashed.'}<br/>Lives left: <b>${lives}</b><br/>Retry Level <b>${level}</b>.`;
+  }
+  overlay.style.display='flex';
+}
+
+/* ===== Overlay flow ===== */
+function continueGame(){
+  overlay.style.display='none';
+  if(ovlTitle.textContent==='Game Over'){
+    level=1; lives=3;
+    resetForLevel();
+    center.classList.remove('hidden');
+    running=false; paused=false;
+    return;
+  }
+  if(ovlTitle.textContent==='Level Complete!'){
+    level = Math.min(7, level+1);
+    resetForLevel();
+    running=true; paused=false; lastT=performance.now();
+    requestAnimationFrame(loop);
+    return;
+  }
+  // Try Again
+  resetForLevel();
+  running=true; paused=false; lastT=performance.now();
+  requestAnimationFrame(loop);
+}
+
+/* ===== Draw ===== */
+function drawScene(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+
+  // yol çizgileri
+  const stripeW = 6, gap = 28;
+  ctx.save();
+  ctx.globalAlpha = 0.09;
+  ctx.fillStyle = '#ffffff';
+  for(let x=innerWidth*0.25; x<=innerWidth*0.75; x+=innerWidth*0.25){
+    for(let y=-gap; y<innerHeight+gap; y+=gap*2){
+      ctx.fillRect(x - stripeW/2, y + (performance.now()/40)% (gap*2), stripeW, gap);
+    }
+  }
+  ctx.restore();
+
+  // trail
+  for(let i=0;i<trail.length;i++){
+    const t = i/(TRAIL_MAX-1);
+    const alpha = 0.15 + 0.25*t;
+    const col = trail[i].col || '#6ee7b7';
+    ctx.save();
+    ctx.shadowBlur=16; ctx.shadowColor=`${hexA(col,alpha)}`;
+    ctx.fillStyle=`${hexA(col,alpha)}`;
+    roundRect(ctx, trail[i].x - player.w/2, trail[i].y - player.h/2, player.w, player.h, 12);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // player (neon kapsül)
+  drawPlayer();
+
+  // pulses
+  for(let i=pulses.length-1;i>=0;i--){
+    const b=pulses[i];
+    const a = Math.max(0, 1 - b.age/b.max);
+    const r = b.age * 3.2;
+    ctx.save();
+    ctx.globalAlpha = a*0.7;
+    ctx.strokeStyle = '#6ee7b7';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = a*0.3;
+    ctx.fillStyle = '#6ee7b7';
+    ctx.beginPath(); ctx.arc(b.x, b.y, r*1.3, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    b.age++;
+    if(b.age>=b.max) pulses.splice(i,1);
+  }
+
+  // objects
+  for(const it of items){
+    if(it.type==='logo') drawLogo(it.x,it.y,it.r);
+    else drawHazard(it.x,it.y,it.r,it.rot,it.t);
+  }
+}
+
+function drawPlayer(){
+  const {x,y,w,h}=player;
+  ctx.save();
+  ctx.shadowBlur=18; ctx.shadowColor='rgba(110,231,183,.7)';
+  ctx.fillStyle='rgba(110,231,183,.88)';
+  roundRect(ctx, x-w/2, y-h/2, w, h, 12); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(3,37,32,.6)';
+  roundRect(ctx, x-w/4, y-h/2+4, w/2, h-8, 8); ctx.fill();
+  ctx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* Logo (image or fallback) */
+function drawLogo(x,y,r){
+  const img = logoImg;
+  // aura
+  ctx.save();
+  ctx.shadowBlur=14; ctx.shadowColor='rgba(110,231,183,.65)';
+  ctx.globalAlpha = 0.18 + 0.06*Math.sin(performance.now()/200);
+  ctx.beginPath(); ctx.arc(x,y, r*1.4, 0, Math.PI*2); ctx.fillStyle='#6ee7b7'; ctx.fill();
+  ctx.restore();
+
+  if(img.complete && img.naturalWidth){
+    ctx.save();
+    const s = 1 + 0.08*Math.sin(performance.now()/250);
+    ctx.translate(x,y); ctx.scale(s,s); ctx.translate(-x,-y);
+    ctx.drawImage(img, x-r, y-r, r*2, r*2);
+    ctx.restore();
+  }else{
+    // fallback: mint coin with A
+    ctx.save();
+    ctx.shadowBlur=12; ctx.shadowColor='rgba(110,231,183,.6)';
+    ctx.fillStyle='#0a1a22'; ctx.beginPath(); ctx.arc(x,y,r+3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#6ee7b7'; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    ctx.shadowBlur=0; ctx.fillStyle='#032128';
+    ctx.font='bold 14px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('A', x, y+1);
+    ctx.restore();
+  }
+}
+function drawHazard(x,y,r,rot=0,t=0){
+  // flicker alpha
+  const flick = 0.75 + 0.25*Math.sin(t/120);
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(rot);
+  ctx.shadowBlur=12; ctx.shadowColor=`rgba(245,158,11,${0.7*flick})`;
+  ctx.fillStyle=`rgba(245,158,11,${0.95*flick})`;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r*0.9, r*0.8);
+  ctx.lineTo(-r*0.9, r*0.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/* Collisions */
+function circleRect(cx,cy,cr, rx,ry,rw,rh){
+  const nx = Math.max(rx, Math.min(cx, rx+rw));
+  const ny = Math.max(ry, Math.min(cy, ry+rh));
+  const dx=cx-nx, dy=cy-ny;
+  return dx*dx + dy*dy <= cr*cr;
+}
+
+/* Effects */
+function confetti(){
+  const old=document.querySelector('.confetti-container'); if(old) old.remove();
+  const c=document.createElement('div'); c.className='confetti-container'; document.body.appendChild(c);
+  const colors=['#6ee7b7','#22d3ee','#f472b6','#f59e0b','#60a5fa','#34d399','#f43f5e']; const n=180;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('span'); s.className='confetti';
+    const size=6+Math.random()*6; s.style.width=size+'px'; s.style.height=(size*1.4).toFixed(1)+'px';
+    s.style.left=(Math.random()*100)+'vw'; s.style.top=(-10-Math.random()*20)+'vh';
+    s.style.background=colors[(Math.random()*colors.length)|0];
+    s.style.animationDuration=(1.6+Math.random()*1.4).toFixed(2)+'s';
+    s.style.animationDelay=(Math.random()*0.25).toFixed(2)+'s';
+    s.style.borderRadius=Math.random()<0.4?'2px':'50%'; c.appendChild(s);
+  }
+  setTimeout(()=>c.remove(),2200);
+}
+
+function showRoleUp(nextRole){
+  roleUp.textContent = `ROLE UP → ${nextRole}`;
+  roleUp.style.color = '#eafffb';
+  roleUp.classList.add('show');
+  setTimeout(()=> roleUp.classList.remove('show'), 1100);
+}
+
+/* Boot */
+(function boot(){
+  // prevent scroll with keys
+  window.addEventListener('keydown',e=>{
+    if(['arrowleft','arrowright','a','d'].includes(e.key.toLowerCase())) e.preventDefault();
+  },{passive:false});
+  startIdle();
+})();
+function startIdle(){
+  center.classList.remove('hidden');
+  running=false; paused=false; cancelAnimationFrame(rafId);
+  level=1; score=0; lives=3; timeLeft=TIMES[0]; timeTotal=timeLeft;
+  resetForLevel(); drawScene();
+}
+</script>
+</body>
+</html>
